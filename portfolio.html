@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Portfolio Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+:root {
+  --bg0: #0d1117;
+  --bg1: #161b22;
+  --bg2: #21262d;
+  --border: #30363d;
+  --txt: #e6edf3;
+  --txt2: #8b949e;
+  --green: #3fb950;
+  --red: #f85149;
+  --blue: #58a6ff;
+  --yellow: #e3b341;
+  --purple: #bc8cff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg0);color:var(--txt);min-height:100vh;padding-bottom:36px}
+a{color:var(--blue)}
+
+/* ── Header ── */
+.hdr{background:var(--bg1);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap}
+.hdr-title{font-size:18px;font-weight:700;color:var(--blue);white-space:nowrap}
+.hdr-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ── Buttons ── */
+.btn{padding:5px 14px;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#000;border-color:var(--blue)}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{background:var(--bg2);color:var(--txt)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn-danger{background:transparent;color:var(--red);border-color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-sm{padding:2px 9px;font-size:11px}
+.btn-xs{padding:1px 7px;font-size:11px}
+
+/* ── Layout ── */
+.main{padding:14px 20px;max-width:1900px;margin:0 auto}
+.card{background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+
+/* ── Summary grid ── */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
+.sum-card{background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:14px}
+.sum-label{font-size:11px;color:var(--txt2);margin-bottom:5px}
+.sum-val{font-size:20px;font-weight:700}
+.sum-sub{font-size:11px;margin-top:3px}
+.pos{color:var(--green)}
+.neg{color:var(--red)}
+.neu{color:var(--txt2)}
+
+/* ── Date slider ── */
+.slider-section{background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px}
+.date-val{font-size:20px;font-weight:700;color:var(--blue)}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--bg2);border-radius:2px;outline:none;margin:8px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--blue);cursor:pointer}
+.sl-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--txt2)}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto}
+.tab{padding:8px 18px;cursor:pointer;font-size:13px;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab:hover:not(.active){color:var(--txt)}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--bg2);padding:8px 10px;text-align:right;color:var(--txt2);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+th.left,td.left{text-align:left}
+td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover{background:rgba(255,255,255,.03)}
+.ticker-btn{background:none;border:none;color:var(--blue);cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;padding:0}
+.ticker-btn:hover{text-decoration:underline}
+.badge{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:700}
+.badge-buy{background:rgba(63,185,80,.15);color:var(--green)}
+.badge-sell{background:rgba(248,81,73,.15);color:var(--red)}
+
+/* ── Form ── */
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fgrp{display:flex;flex-direction:column;gap:4px}
+.fgrp label{font-size:10px;color:var(--txt2);font-weight:700;text-transform:uppercase}
+input[type=text],input[type=date],input[type=number],select{background:var(--bg2);border:1px solid var(--border);color:var(--txt);padding:6px 9px;border-radius:6px;font-size:12px;outline:none;transition:border-color .15s;font-family:inherit}
+input[type=text]:focus,input[type=date]:focus,input[type=number]:focus,select:focus{border-color:var(--blue)}
+input[type=text]{width:85px}
+input[type=date]{width:135px}
+input[type=number]{width:100px}
+select{width:80px}
+.err{color:var(--red);font-size:11px;margin-top:6px}
+hr.div{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+/* ── Chart controls ── */
+.cbtn-group{display:flex;gap:4px;flex-wrap:wrap}
+.cbtn{padding:3px 10px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:11px;background:var(--bg2);color:var(--txt2);font-family:inherit;transition:all .15s}
+.cbtn.on{background:var(--blue);color:#000;border-color:var(--blue);font-weight:700}
+.cbtn:hover:not(.on){border-color:var(--blue);color:var(--txt)}
+.sep{color:var(--border);padding:0 4px;align-self:center}
+.chart-wrap{position:relative;height:300px}
+.chart-wrap-lg{position:relative;height:360px}
+
+/* ── Modal ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--bg1);border:1px solid var(--border);border-radius:12px;padding:22px;width:92%;max-width:960px;max-height:90vh;overflow-y:auto}
+.modal-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.modal-close{background:none;border:none;color:var(--txt2);font-size:22px;cursor:pointer;line-height:1;padding:0}
+.modal-close:hover{color:var(--txt)}
+
+/* ── Status bar ── */
+.statusbar{position:fixed;bottom:0;left:0;right:0;background:var(--bg1);border-top:1px solid var(--border);padding:4px 20px;font-size:11px;color:var(--txt2);display:flex;align-items:center;gap:8px;z-index:99}
+
+/* ── Spinner ── */
+.spin{display:inline-block;width:11px;height:11px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── Info box ── */
+.infobox{background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.25);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--txt2);margin-bottom:10px}
+code{background:var(--bg2);padding:1px 5px;border-radius:3px;font-size:11px}
+
+@media(max-width:700px){.sum-grid{grid-template-columns:repeat(2,1fr)}.form-row{flex-direction:column}.main{padding:10px 12px}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<div class="hdr">
+  <div class="hdr-title">📈 Pro Portfolio Tracker</div>
+  <div class="hdr-actions">
+    <button class="btn btn-ghost" onclick="loadFromFile()">⬆ Load CSV</button>
+    <button class="btn btn-ghost" onclick="saveToFile()">⬇ Save CSV</button>
+    <button class="btn btn-primary" onclick="refreshData(true)">⟳ Refresh Prices</button>
+    <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFileLoad(this)">
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ═══════════════════════ DATE SLIDER ═══════════════════════ -->
+<div class="slider-section">
+  <div class="sec-hdr">
+    <div>
+      <div class="card-title">View Portfolio Date</div>
+      <div class="date-val" id="dateVal">—</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="resetToday()">Today</button>
+  </div>
+  <input type="range" id="dateSlider" min="0" max="1000" value="1000" oninput="onSlider(this.value)">
+  <div class="sl-labels"><span id="slMin">—</span><span id="slMax">—</span></div>
+</div>
+
+<!-- ═══════════════════════ SUMMARY CARDS ═══════════════════════ -->
+<div class="sum-grid">
+  <div class="sum-card"><div class="sum-label">Portfolio Value</div><div class="sum-val" id="sv-val">—</div><div class="sum-sub neu" id="sv-cost">—</div></div>
+  <div class="sum-card"><div class="sum-label">Total P&amp;L</div><div class="sum-val" id="sv-pnl">—</div><div class="sum-sub" id="sv-pnlp">—</div></div>
+  <div class="sum-card"><div class="sum-label">Realized P&amp;L</div><div class="sum-val" id="sv-real">—</div><div class="sum-sub neu">Closed trades</div></div>
+  <div class="sum-card"><div class="sum-label">Unrealized P&amp;L</div><div class="sum-val" id="sv-unreal">—</div><div class="sum-sub neu">Open positions</div></div>
+  <div class="sum-card"><div class="sum-label">Revenue (Return)</div><div class="sum-val" id="sv-rev">—</div><div class="sum-sub" id="sv-revp">—</div></div>
+  <div class="sum-card"><div class="sum-label">Open Positions</div><div class="sum-val" id="sv-pos">—</div><div class="sum-sub neu" id="sv-trd">— trades</div></div>
+</div>
+
+<!-- ═══════════════════════ TABS ═══════════════════════ -->
+<div class="tabs">
+  <div class="tab active"  onclick="switchTab('portfolio',this)">Portfolio</div>
+  <div class="tab"         onclick="switchTab('trades',this)">All Trades</div>
+  <div class="tab"         onclick="switchTab('add',this)">Add Trade</div>
+  <div class="tab"         onclick="switchTab('history',this)">Portfolio History</div>
+</div>
+
+<!-- ════ TAB: PORTFOLIO ════ -->
+<div id="tab-portfolio">
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th class="left">Ticker</th>
+          <th class="left">Avg Buy</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>Market Val</th>
+          <th>Cost Basis</th>
+          <th>Unrealized P&amp;L</th>
+          <th>P&amp;L %</th>
+          <th>Realized P&amp;L</th>
+          <th>Revenue</th>
+          <th>Rev %</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="ptBody"><tr><td colspan="12" style="text-align:center;padding:40px;color:var(--txt2)">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB: ALL TRADES ════ -->
+<div id="tab-trades" style="display:none">
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th class="left">Date</th>
+          <th class="left">Ticker</th>
+          <th class="left">Action</th>
+          <th>Price</th>
+          <th>Qty</th>
+          <th>Total</th>
+          <th>Trade P&amp;L</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="trBody"><tr><td colspan="8" style="text-align:center;padding:40px;color:var(--txt2)">No trades</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB: ADD TRADE ════ -->
+<div id="tab-add" style="display:none">
+  <div class="card">
+    <div class="card-title">Add Trade</div>
+    <div class="form-row">
+      <div class="fgrp"><label>Ticker</label><input type="text" id="aTicker" placeholder="AAPL" style="text-transform:uppercase"></div>
+      <div class="fgrp"><label>Date</label><input type="date" id="aDate"></div>
+      <div class="fgrp"><label>Action</label>
+        <select id="aAction"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+      </div>
+      <div class="fgrp"><label>Price ($)</label><input type="number" id="aPrice" placeholder="0.00" step="0.0001" min="0"></div>
+      <div class="fgrp"><label>Quantity</label><input type="number" id="aQty" placeholder="1" step="0.001" min="0.001"></div>
+      <div class="fgrp" style="justify-content:flex-end">
+        <button class="btn btn-primary" onclick="addTrade()">Add Trade</button>
+      </div>
+    </div>
+    <div class="err" id="addErr"></div>
+
+    <hr class="div">
+
+    <div class="card-title">Import Portfolio CSV</div>
+    <div class="infobox">
+      CSV format: <code>ticker, date (dd/mm/yy), action (buy/sell), price, quantity</code><br>
+      Example: <code>msft, 22/4/26, buy, 426.25, 1</code>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="loadFromFile()">📂 Choose CSV File</button>
+      <button class="btn btn-ghost" onclick="loadSample()">Load Sample Data</button>
+      <button class="btn btn-danger btn-sm" onclick="clearAll()">⚠ Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB: HISTORY ════ -->
+<div id="tab-history" style="display:none">
+  <div class="card">
+    <div class="sec-hdr">
+      <div class="card-title">Portfolio Value Over Time</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <div class="cbtn-group" id="phRange">
+          <button class="cbtn" data-val="1y" onclick="setPHRange(this)">1Y</button>
+          <button class="cbtn on" data-val="3y" onclick="setPHRange(this)">3Y</button>
+        </div>
+        <span class="sep">|</span>
+        <div class="cbtn-group" id="phInt">
+          <button class="cbtn on" data-val="1d" onclick="setPHInt(this)">Day</button>
+          <button class="cbtn" data-val="1wk" onclick="setPHInt(this)">Week</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="renderPortfolioChart()">Rebuild</button>
+      </div>
+    </div>
+    <div class="chart-wrap-lg"><canvas id="phChart"></canvas></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════ STOCK MODAL ═══════════════════════ -->
+<div class="overlay" id="stockOverlay" onclick="maybeCloseModal(event)">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div>
+        <div style="font-size:22px;font-weight:700" id="mTicker">—</div>
+        <div style="color:var(--txt2);font-size:12px;margin-top:2px" id="mSub">—</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+
+    <!-- Stock summary -->
+    <div class="sum-grid" id="mSummary" style="margin-bottom:14px"></div>
+
+    <!-- Chart controls -->
+    <div class="sec-hdr">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <div class="cbtn-group" id="scRange">
+          <button class="cbtn" data-val="1y" onclick="setSCRange(this)">1Y</button>
+          <button class="cbtn on" data-val="2y" onclick="setSCRange(this)">2Y</button>
+          <button class="cbtn" data-val="3y" onclick="setSCRange(this)">3Y</button>
+          <button class="cbtn" data-val="5y" onclick="setSCRange(this)">5Y</button>
+        </div>
+        <span class="sep">|</span>
+        <div class="cbtn-group" id="scInt">
+          <button class="cbtn on" data-val="1d" onclick="setSCInt(this)">Day</button>
+          <button class="cbtn" data-val="1wk" onclick="setSCInt(this)">Week</button>
+          <button class="cbtn" data-val="1mo" onclick="setSCInt(this)">Month</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap-lg"><canvas id="scChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ STATUS BAR ═══════════════════════ -->
+<div class="statusbar">
+  <span id="statusTxt">Ready</span>
+  <span id="statusTime" style="margin-left:auto"></span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════ -->
+<script>
+// ──────────────────────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────────────────────
+const S = {
+  portfolio: [],        // [{id, ticker, date, action, price, quantity}]
+  priceData: {},        // {TICKER: {dates:string[], closes:number[]}}
+  selDate: '',          // ISO yyyy-mm-dd
+  sliderMin: '',
+  sliderMax: '',
+  scTicker: null,
+  scRange: '2y',
+  scInt: '1d',
+  phRange: '3y',
+  phInt: '1d',
+  scChart: null,
+  phChart: null,
+};
+
+const PROXIES = [
+  u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+];
+
+// ──────────────────────────────────────────────────────────────
+// UTILITIES
+// ──────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().slice(0,10); }
+
+function parseDate(s) {
+  // Handles dd/m/yy, dd/mm/yy, dd/m/yyyy, dd/mm/yyyy, yyyy-mm-dd
+  s = s.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const p = s.split('/');
+  if (p.length === 3) {
+    let [d,m,y] = p;
+    if (y.length === 2) y = '20' + y;
+    return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+  }
+  return s;
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T12:00:00Z');
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+}
+
+function fmtCur(v, d=2) {
+  if (v===null||v===undefined||isNaN(v)) return '—';
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+}
+
+function fmtPct(v, decimals=2) {
+  if (v===null||v===undefined||isNaN(v)) return '—';
+  return (v>=0?'+':'')+v.toFixed(decimals)+'%';
+}
+
+function fmtPnl(v) {
+  if (v===null||v===undefined||isNaN(v)) return '—';
+  return (v>=0?'+':'')+fmtCur(v);
+}
+
+function cls(v) {
+  if (!v||isNaN(v)) return 'neu';
+  return v>=0?'pos':'neg';
+}
+
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+
+function setStatus(msg, spin=false) {
+  document.getElementById('statusTxt').innerHTML = spin
+    ? `<span class="spin"></span>${msg}` : msg;
+}
+
+function setTime(t) {
+  document.getElementById('statusTime').textContent = t ? `Updated: ${new Date().toLocaleTimeString()}` : '';
+}
+
+function fmtQty(q) {
+  return q % 1 === 0 ? q.toString() : q.toFixed(q < 1 ? 4 : 3).replace(/\.?0+$/,'');
+}
+
+// ──────────────────────────────────────────────────────────────
+// DATE SLIDER
+// ──────────────────────────────────────────────────────────────
+function initSlider() {
+  const now = new Date();
+  const min3y = new Date(now); min3y.setFullYear(now.getFullYear()-3);
+  S.sliderMin = min3y.toISOString().slice(0,10);
+  S.sliderMax = today();
+  S.selDate   = S.sliderMax;
+
+  document.getElementById('slMin').textContent = fmtDate(S.sliderMin);
+  document.getElementById('slMax').textContent = fmtDate(S.sliderMax);
+  document.getElementById('dateSlider').value  = 1000;
+  document.getElementById('dateVal').textContent = fmtDate(S.selDate);
+}
+
+function onSlider(v) {
+  const mn = new Date(S.sliderMin).getTime();
+  const mx = new Date(S.sliderMax).getTime();
+  const ts = mn + (mx - mn) * (v / 1000);
+  S.selDate = new Date(ts).toISOString().slice(0,10);
+  document.getElementById('dateVal').textContent = fmtDate(S.selDate);
+  renderSummary();
+  renderPortfolioTable();
+}
+
+function resetToday() {
+  document.getElementById('dateSlider').value = 1000;
+  onSlider(1000);
+}
+
+// ──────────────────────────────────────────────────────────────
+// POSITIONS & CALCULATIONS
+// ──────────────────────────────────────────────────────────────
+function getPositions(asOf) {
+  // Returns {ticker: {lots, totalQty, avgBuy, costBasis, realizedPnl}}
+  const pos = {};
+
+  const trades = [...S.portfolio]
+    .filter(t => t.date <= asOf)
+    .sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0);
+
+  for (const tr of trades) {
+    const t = tr.ticker;
+    if (!pos[t]) pos[t] = {lots:[], realizedPnl:0};
+
+    if (tr.action === 'buy') {
+      pos[t].lots.push({buyPrice:tr.price, qty:tr.quantity});
+    } else {
+      let rem = tr.quantity;
+      while (rem > 1e-9 && pos[t].lots.length) {
+        const lot = pos[t].lots[0];
+        const matched = Math.min(rem, lot.qty);
+        pos[t].realizedPnl += matched * (tr.price - lot.buyPrice);
+        lot.qty -= matched;
+        rem -= matched;
+        if (lot.qty < 1e-9) pos[t].lots.shift();
+      }
+    }
+  }
+
+  for (const [t, p] of Object.entries(pos)) {
+    p.totalQty = p.lots.reduce((s,l)=>s+l.qty, 0);
+    if (p.totalQty > 1e-9) {
+      const cost = p.lots.reduce((s,l)=>s+l.qty*l.buyPrice, 0);
+      p.avgBuy   = cost / p.totalQty;
+      p.costBasis = cost;
+    } else {
+      p.avgBuy    = 0;
+      p.costBasis = 0;
+    }
+  }
+  return pos;
+}
+
+function priceAt(ticker, dateStr) {
+  const d = S.priceData[ticker];
+  if (!d || !d.dates.length) return null;
+  // Binary search for latest date <= dateStr
+  let lo=0, hi=d.dates.length-1, res=-1;
+  while (lo<=hi) {
+    const mid=(lo+hi)>>1;
+    if (d.dates[mid] <= dateStr) { res=mid; lo=mid+1; }
+    else hi=mid-1;
+  }
+  return res>=0 ? d.closes[res] : null;
+}
+
+function calcSummary(asOf) {
+  const pos = getPositions(asOf);
+  let totVal=0, totCost=0, totReal=0, totUnreal=0, openCount=0;
+  const details = {};
+
+  for (const [ticker, p] of Object.entries(pos)) {
+    totReal += p.realizedPnl;
+    const price = priceAt(ticker, asOf);
+
+    if (p.totalQty > 1e-9) {
+      openCount++;
+      const mktVal  = price !== null ? price * p.totalQty : p.costBasis;
+      const unreal  = price !== null ? mktVal - p.costBasis : 0;
+      totVal   += mktVal;
+      totCost  += p.costBasis;
+      totUnreal += unreal;
+      details[ticker] = {
+        qty: p.totalQty, avgBuy: p.avgBuy, costBasis: p.costBasis,
+        curPrice: price, mktVal, unrealPnl: unreal,
+        unrealPct: p.costBasis>0?(unreal/p.costBasis)*100:0,
+        realPnl: p.realizedPnl, lots: p.lots,
+        revenue: unreal + p.realizedPnl,
+        revPct: p.costBasis>0?((unreal+p.realizedPnl)/p.costBasis)*100:0,
+        open: true,
+      };
+    } else {
+      details[ticker] = {qty:0, realPnl:p.realizedPnl, revenue:p.realizedPnl, open:false};
+    }
+  }
+
+  const totPnl  = totReal + totUnreal;
+  const totRev  = totPnl;
+  return {
+    totVal, totCost, totReal, totUnreal, totPnl, totRev, openCount,
+    totPnlPct:  totCost>0?(totPnl/totCost)*100:0,
+    totRevPct:  totCost>0?(totRev/totCost)*100:0,
+    tradeCount: S.portfolio.length,
+    details,
+  };
+}
+
+// ──────────────────────────────────────────────────────────────
+// RENDER SUMMARY
+// ──────────────────────────────────────────────────────────────
+function renderSummary() {
+  const s = calcSummary(S.selDate);
+  S._summary = s;
+
+  function set(id, txt, c='') {
+    const el=document.getElementById(id);
+    el.textContent=txt; el.className='sum-val'+(c?' '+c:'');
+  }
+  function setSub(id,txt,c=''){
+    const el=document.getElementById(id);
+    el.textContent=txt; el.className='sum-sub'+(c?' '+c:'');
+  }
+
+  set('sv-val', fmtCur(s.totVal));
+  document.getElementById('sv-cost').textContent = 'Cost: '+fmtCur(s.totCost);
+
+  set('sv-pnl', fmtPnl(s.totPnl), cls(s.totPnl));
+  setSub('sv-pnlp', fmtPct(s.totPnlPct), cls(s.totPnl));
+
+  set('sv-real',  fmtPnl(s.totReal),   cls(s.totReal));
+  set('sv-unreal',fmtPnl(s.totUnreal), cls(s.totUnreal));
+
+  set('sv-rev',  fmtPnl(s.totRev),  cls(s.totRev));
+  setSub('sv-revp', fmtPct(s.totRevPct), cls(s.totRev));
+
+  set('sv-pos',  String(s.openCount));
+  document.getElementById('sv-trd').textContent = s.tradeCount+' trade'+(s.tradeCount!==1?'s':'');
+}
+
+// ──────────────────────────────────────────────────────────────
+// RENDER PORTFOLIO TABLE
+// ──────────────────────────────────────────────────────────────
+function renderPortfolioTable() {
+  const s = calcSummary(S.selDate);
+  const tbody = document.getElementById('ptBody');
+
+  const tickers = Object.keys(s.details);
+  if (!tickers.length) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--txt2)">No positions. Add trades to get started.</td></tr>';
+    return;
+  }
+
+  // Open positions first, then closed
+  const sorted = [...tickers].sort((a,b) => {
+    const ao=s.details[a].open, bo=s.details[b].open;
+    if (ao!==bo) return bo-ao;
+    return a.localeCompare(b);
+  });
+
+  tbody.innerHTML = sorted.map(t => {
+    const d = s.details[t];
+    if (!d.open) {
+      // Closed position row
+      return `<tr>
+        <td class="left"><button class="ticker-btn" onclick="openModal('${t}')">${t}</button></td>
+        <td colspan="8" class="neu" style="text-align:left;font-style:italic">Position closed</td>
+        <td class="${cls(d.realPnl)}">${fmtPnl(d.realPnl)}</td>
+        <td>—</td>
+        <td></td>
+      </tr>`;
+    }
+
+    return `<tr>
+      <td class="left"><button class="ticker-btn" onclick="openModal('${t}')">${t}</button></td>
+      <td class="left">${fmtCur(d.avgBuy)}</td>
+      <td>${fmtQty(d.qty)}</td>
+      <td>${d.curPrice!==null?fmtCur(d.curPrice):'<span class="neu">—</span>'}</td>
+      <td>${d.curPrice!==null?fmtCur(d.mktVal):'<span class="neu">—</span>'}</td>
+      <td>${fmtCur(d.costBasis)}</td>
+      <td class="${cls(d.unrealPnl)}">${fmtPnl(d.unrealPnl)}</td>
+      <td class="${cls(d.unrealPct)}">${fmtPct(d.unrealPct)}</td>
+      <td class="${cls(d.realPnl)}">${fmtPnl(d.realPnl)}</td>
+      <td class="${cls(d.revenue)}">${fmtPnl(d.revenue)}</td>
+      <td class="${cls(d.revPct)}">${fmtPct(d.revPct)}</td>
+      <td><button class="btn btn-ghost btn-xs" onclick="openModal('${t}')">Chart</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────────────────────
+// RENDER TRADES TABLE
+// ──────────────────────────────────────────────────────────────
+function renderTradesTable() {
+  const tbody = document.getElementById('trBody');
+  if (!S.portfolio.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--txt2)">No trades yet.</td></tr>';
+    return;
+  }
+
+  const pnlMap = calcTradePnl();
+  const sorted = [...S.portfolio].sort((a,b) => b.date<a.date?-1:b.date>a.date?1:0);
+
+  tbody.innerHTML = sorted.map(tr => {
+    const pnl = pnlMap[tr.id];
+    return `<tr>
+      <td class="left">${fmtDate(tr.date)}</td>
+      <td class="left"><button class="ticker-btn" onclick="openModal('${tr.ticker}')">${tr.ticker}</button></td>
+      <td class="left"><span class="badge badge-${tr.action}">${tr.action.toUpperCase()}</span></td>
+      <td>${fmtCur(tr.price)}</td>
+      <td>${fmtQty(tr.quantity)}</td>
+      <td>${fmtCur(tr.price*tr.quantity)}</td>
+      <td class="${cls(pnl)}">${pnl!==undefined?fmtPnl(pnl):'—'}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="removeTrade('${tr.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function calcTradePnl() {
+  const res = {};
+  const lots = {};
+  const sorted = [...S.portfolio].sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0);
+
+  for (const tr of sorted) {
+    const t = tr.ticker;
+    if (!lots[t]) lots[t] = [];
+    if (tr.action === 'buy') {
+      lots[t].push({bp:tr.price, q:tr.quantity});
+    } else {
+      let rem = tr.quantity, pnl = 0;
+      const bucket = lots[t];
+      while (rem > 1e-9 && bucket.length) {
+        const lot = bucket[0];
+        const m = Math.min(rem, lot.q);
+        pnl += m*(tr.price - lot.bp);
+        lot.q -= m; rem -= m;
+        if (lot.q < 1e-9) bucket.shift();
+      }
+      res[tr.id] = pnl;
+    }
+  }
+  return res;
+}
+
+// ──────────────────────────────────────────────────────────────
+// FETCH PRICE DATA
+// ──────────────────────────────────────────────────────────────
+async function fetchProxy(url) {
+  for (const mk of PROXIES) {
+    try {
+      const r = await fetch(mk(url), {signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined});
+      if (r.ok) { const txt = await r.text(); return JSON.parse(txt); }
+    } catch(e){}
+  }
+  throw new Error('All proxies failed');
+}
+
+async function fetchYahoo(ticker, range='5y', interval='1d') {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${interval}&range=${range}`;
+  const data = await fetchProxy(url);
+  const res = data?.chart?.result?.[0];
+  if (!res) throw new Error(`No data returned for ${ticker}`);
+
+  const ts  = res.timestamp;
+  const raw = res.indicators?.quote?.[0]?.close;
+  if (!ts||!raw) throw new Error(`Invalid response for ${ticker}`);
+
+  const dates=[], closes=[];
+  for (let i=0;i<ts.length;i++) {
+    if (raw[i]!==null && raw[i]!==undefined) {
+      dates.push(new Date(ts[i]*1000).toISOString().slice(0,10));
+      closes.push(raw[i]);
+    }
+  }
+  return {dates, closes};
+}
+
+async function ensurePrice(ticker) {
+  if (S.priceData[ticker]?.dates?.length) return;
+  setStatus(`Fetching ${ticker}…`, true);
+  try {
+    S.priceData[ticker] = await fetchYahoo(ticker,'5y','1d');
+    setStatus(`${ticker}: ${S.priceData[ticker].dates.length} days loaded`);
+  } catch(e) {
+    setStatus(`${ticker}: failed (${e.message})`);
+    S.priceData[ticker] = {dates:[],closes:[],err:e.message};
+  }
+}
+
+async function refreshData(force=false) {
+  if (force) S.priceData = {};
+  const tickers = [...new Set(S.portfolio.map(t=>t.ticker))];
+  for (const t of tickers) await ensurePrice(t);
+  renderAll();
+  setTime(true);
+}
+
+// ──────────────────────────────────────────────────────────────
+// STOCK CHART MODAL
+// ──────────────────────────────────────────────────────────────
+async function openModal(ticker) {
+  S.scTicker = ticker;
+  document.getElementById('stockOverlay').classList.add('open');
+  document.getElementById('mTicker').textContent = ticker;
+  await ensurePrice(ticker);
+  updateModalSummary();
+  drawStockChart();
+}
+
+function updateModalSummary() {
+  const ticker = S.scTicker;
+  const s = calcSummary(S.selDate);
+  const d = s.details[ticker];
+  let sub='', html='';
+
+  if (d && d.open) {
+    sub = `${fmtQty(d.qty)} shares • Avg buy ${fmtCur(d.avgBuy)}`;
+    html = `
+      <div class="sum-card"><div class="sum-label">Current Price</div><div class="sum-val">${d.curPrice?fmtCur(d.curPrice):'—'}</div></div>
+      <div class="sum-card"><div class="sum-label">Market Value</div><div class="sum-val">${fmtCur(d.mktVal)}</div></div>
+      <div class="sum-card"><div class="sum-label">Unrealized P&L</div><div class="sum-val ${cls(d.unrealPnl)}">${fmtPnl(d.unrealPnl)}</div><div class="sum-sub ${cls(d.unrealPct)}">${fmtPct(d.unrealPct)}</div></div>
+      <div class="sum-card"><div class="sum-label">Realized P&L</div><div class="sum-val ${cls(d.realPnl)}">${fmtPnl(d.realPnl)}</div></div>
+      <div class="sum-card"><div class="sum-label">Revenue</div><div class="sum-val ${cls(d.revenue)}">${fmtPnl(d.revenue)}</div><div class="sum-sub ${cls(d.revPct)}">${fmtPct(d.revPct)}</div></div>
+    `;
+  } else if (d) {
+    sub = 'Closed position';
+    html = `<div class="sum-card"><div class="sum-label">Realized P&L</div><div class="sum-val ${cls(d.realPnl)}">${fmtPnl(d.realPnl)}</div></div>`;
+  } else {
+    sub = 'No trades in portfolio';
+  }
+  document.getElementById('mSub').textContent = sub;
+  document.getElementById('mSummary').innerHTML = html;
+}
+
+function drawStockChart() {
+  const ticker = S.scTicker;
+  const pd = S.priceData[ticker];
+  if (!pd || !pd.dates.length) {
+    setStatus(`No price data for ${ticker}`);
+    return;
+  }
+
+  const rangeMs = {'1y':365,'2y':730,'3y':1095,'5y':1825}[S.scRange]*864e5;
+  const cutoff = new Date(Date.now()-rangeMs).toISOString().slice(0,10);
+
+  let dates=[], closes=[];
+  for (let i=0;i<pd.dates.length;i++) {
+    if (pd.dates[i]>=cutoff) { dates.push(pd.dates[i]); closes.push(pd.closes[i]); }
+  }
+
+  if (S.scInt==='1wk') {({dates,closes}=resampleWeekly(dates,closes));}
+  else if (S.scInt==='1mo') {({dates,closes}=resampleMonthly(dates,closes));}
+
+  const up = closes.length && closes[closes.length-1] >= closes[0];
+  const lc = up ? '#3fb950' : '#f85149';
+  const fc = up ? 'rgba(63,185,80,.08)' : 'rgba(248,81,73,.08)';
+
+  // Annotate buy/sell trades
+  const trades = S.portfolio.filter(t=>t.ticker===ticker && t.date>=cutoff);
+  const buySet = new Set(trades.filter(t=>t.action==='buy').map(t=>t.date));
+  const sellSet= new Set(trades.filter(t=>t.action==='sell').map(t=>t.date));
+
+  const pointColors = dates.map(d => buySet.has(d)?'#3fb950':sellSet.has(d)?'#f85149':'transparent');
+  const pointRadius = dates.map(d => (buySet.has(d)||sellSet.has(d))?5:0);
+
+  const ctx = document.getElementById('scChart');
+  if (S.scChart) S.scChart.destroy();
+
+  S.scChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: dates,
+      datasets:[{
+        label: ticker,
+        data: closes,
+        borderColor: lc,
+        backgroundColor: fc,
+        borderWidth: 1.5,
+        pointRadius,
+        pointBackgroundColor: pointColors,
+        pointBorderColor: pointColors,
+        fill: true,
+        tension: 0.1,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          callbacks:{
+            label: c=>`${ticker}: ${fmtCur(c.parsed.y)}`,
+            afterLabel: c=>{
+              const d=dates[c.dataIndex];
+              if (buySet.has(d)) return '▲ BUY';
+              if (sellSet.has(d)) return '▼ SELL';
+              return '';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{type:'time',time:{unit:S.scInt==='1mo'?'month':S.scInt==='1wk'?'week':'day',tooltipFormat:'MMM d, yyyy'},
+           ticks:{color:'#8b949e',maxTicksLimit:10},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e',callback:v=>'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})},
+           grid:{color:'#21262d'}}
+      },
+      interaction:{mode:'nearest',axis:'x',intersect:false}
+    }
+  });
+}
+
+function setSCRange(btn) {
+  S.scRange = btn.dataset.val;
+  document.querySelectorAll('#scRange .cbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  drawStockChart();
+}
+function setSCInt(btn) {
+  S.scInt = btn.dataset.val;
+  document.querySelectorAll('#scInt .cbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  drawStockChart();
+}
+
+function closeModal() { document.getElementById('stockOverlay').classList.remove('open'); }
+function maybeCloseModal(e) { if (e.target===document.getElementById('stockOverlay')) closeModal(); }
+
+// ──────────────────────────────────────────────────────────────
+// PORTFOLIO HISTORY CHART
+// ──────────────────────────────────────────────────────────────
+async function renderPortfolioChart() {
+  const tickers = [...new Set(S.portfolio.map(t=>t.ticker))];
+  if (!tickers.length) { setStatus('No trades to chart'); return; }
+
+  setStatus('Building portfolio history…',true);
+  for (const t of tickers) await ensurePrice(t);
+
+  const rangeMs = {'1y':365,'3y':1095,'5y':1825}[S.phRange]*864e5;
+  const cutoff  = new Date(Date.now()-rangeMs).toISOString().slice(0,10);
+
+  // Collect all trading dates from price data in range
+  const dateSet = new Set();
+  for (const t of tickers) {
+    const pd = S.priceData[t];
+    if (pd) pd.dates.filter(d=>d>=cutoff).forEach(d=>dateSet.add(d));
+  }
+  let allDates = [...dateSet].sort();
+
+  // Weekly sampling
+  if (S.phInt === '1wk') {
+    const sampled = [];
+    let lastWeek = null;
+    for (const d of allDates) {
+      const dt = new Date(d+'T12:00:00Z');
+      // ISO week: year + week number
+      const jan1 = new Date(Date.UTC(dt.getUTCFullYear(),0,1));
+      const wk = Math.ceil(((dt-jan1)/864e5 + jan1.getUTCDay()+1)/7);
+      const key = `${dt.getUTCFullYear()}-${wk}`;
+      if (key !== lastWeek) { sampled.push(d); lastWeek=key; }
+    }
+    allDates = sampled;
+  }
+
+  // For each date compute portfolio value
+  const values=[], pnls=[];
+  for (const d of allDates) {
+    const pos = getPositions(d);
+    let val=0, cost=0;
+    let hasAnyData=false;
+    for (const [t,p] of Object.entries(pos)) {
+      if (p.totalQty > 1e-9) {
+        const price = priceAt(t, d);
+        if (price!==null) {
+          val  += price * p.totalQty;
+          cost += p.costBasis;
+          hasAnyData=true;
+        } else {
+          val  += p.costBasis;
+          cost += p.costBasis;
+        }
+      }
+    }
+    // Only push dates where portfolio was active
+    const earliestBuy = S.portfolio.length
+      ? S.portfolio.reduce((m,t)=>t.date<m?t.date:m, S.portfolio[0].date)
+      : d;
+    if (d >= earliestBuy) {
+      values.push(val);
+      pnls.push(val - cost);
+    } else {
+      values.push(null);
+      pnls.push(null);
+    }
+  }
+
+  const ctx = document.getElementById('phChart');
+  if (S.phChart) S.phChart.destroy();
+
+  S.phChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: allDates,
+      datasets:[
+        {
+          label:'Portfolio Value',
+          data: values,
+          borderColor:'#58a6ff',
+          backgroundColor:'rgba(88,166,255,.08)',
+          borderWidth:1.5, pointRadius:0, fill:true, tension:0.1,
+          spanGaps:true,
+        },
+        {
+          label:'P&L',
+          data: pnls,
+          borderColor:'#3fb950',
+          backgroundColor:'transparent',
+          borderWidth:1, pointRadius:0, fill:false, tension:0.1,
+          borderDash:[5,3],
+          spanGaps:true,
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#e6edf3',font:{size:11}}},
+        tooltip:{
+          mode:'index', intersect:false,
+          callbacks:{label:c=>`${c.dataset.label}: ${fmtCur(c.parsed.y)}`}
+        }
+      },
+      scales:{
+        x:{type:'time',
+           time:{unit:S.phInt==='1wk'?'month':'month',tooltipFormat:'MMM d, yyyy'},
+           ticks:{color:'#8b949e',maxTicksLimit:14},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e',callback:v=>'$'+v.toLocaleString(undefined,{maximumFractionDigits:0})},
+           grid:{color:'#21262d'}}
+      },
+      interaction:{mode:'nearest',axis:'x',intersect:false}
+    }
+  });
+
+  setStatus('Portfolio history chart ready');
+}
+
+function setPHRange(btn) {
+  S.phRange = btn.dataset.val;
+  document.querySelectorAll('#phRange .cbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  renderPortfolioChart();
+}
+function setPHInt(btn) {
+  S.phInt = btn.dataset.val;
+  document.querySelectorAll('#phInt .cbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  renderPortfolioChart();
+}
+
+// ──────────────────────────────────────────────────────────────
+// RESAMPLING
+// ──────────────────────────────────────────────────────────────
+function resampleWeekly(dates,closes) {
+  const res={dates:[],closes:[]};
+  let curKey=null;
+  for (let i=0;i<dates.length;i++) {
+    const dt=new Date(dates[i]+'T12:00:00Z');
+    const jan1=new Date(Date.UTC(dt.getUTCFullYear(),0,1));
+    const wk=Math.ceil(((dt-jan1)/864e5+jan1.getUTCDay()+1)/7);
+    const key=`${dt.getUTCFullYear()}-${wk}`;
+    if (key!==curKey) { res.dates.push(dates[i]); res.closes.push(closes[i]); curKey=key; }
+    else { res.closes[res.closes.length-1]=closes[i]; }
+  }
+  return res;
+}
+
+function resampleMonthly(dates,closes) {
+  const res={dates:[],closes:[]};
+  let curMo=null;
+  for (let i=0;i<dates.length;i++) {
+    const mo=dates[i].slice(0,7);
+    if (mo!==curMo) { res.dates.push(dates[i]); res.closes.push(closes[i]); curMo=mo; }
+    else { res.closes[res.closes.length-1]=closes[i]; }
+  }
+  return res;
+}
+
+// ──────────────────────────────────────────────────────────────
+// TRADE MANAGEMENT
+// ──────────────────────────────────────────────────────────────
+function addTrade() {
+  const ticker  = document.getElementById('aTicker').value.trim().toUpperCase();
+  const date    = document.getElementById('aDate').value;
+  const action  = document.getElementById('aAction').value;
+  const price   = parseFloat(document.getElementById('aPrice').value);
+  const qty     = parseFloat(document.getElementById('aQty').value);
+  const errEl   = document.getElementById('addErr');
+  errEl.textContent='';
+
+  if (!ticker) { errEl.textContent='Ticker required'; return; }
+  if (!date)   { errEl.textContent='Date required'; return; }
+  if (isNaN(price)||price<=0) { errEl.textContent='Valid price required'; return; }
+  if (isNaN(qty)||qty<=0)     { errEl.textContent='Valid quantity required'; return; }
+
+  S.portfolio.push({id:uid(), ticker, date, action, price, qty});
+  saveStorage();
+
+  document.getElementById('aTicker').value='';
+  document.getElementById('aPrice').value='';
+  document.getElementById('aQty').value='';
+  document.getElementById('aDate').value=today();
+
+  if (!S.priceData[ticker]) {
+    ensurePrice(ticker).then(()=>renderAll());
+  } else {
+    renderAll();
+  }
+}
+
+function removeTrade(id) {
+  if (!confirm('Remove this trade?')) return;
+  S.portfolio = S.portfolio.filter(t=>t.id!==id);
+  saveStorage();
+  renderAll();
+  renderTradesTable();
+}
+
+function clearAll() {
+  if (!confirm('Clear ALL trades? Cannot be undone.')) return;
+  S.portfolio=[];
+  S.priceData={};
+  saveStorage();
+  renderAll();
+  renderTradesTable();
+}
+
+// ──────────────────────────────────────────────────────────────
+// FILE I/O
+// ──────────────────────────────────────────────────────────────
+function saveToFile() {
+  const lines = ['stock ticker,date,action (buy or sell),price,quantity'];
+  for (const t of S.portfolio) {
+    const [y,m,d]=t.date.split('-');
+    const ds=`${parseInt(d)}/${parseInt(m)}/${y.slice(2)}`;
+    lines.push(`${t.ticker},${ds},${t.action},${t.price},${t.qty}`);
+  }
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`portfolio_${today()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus('Portfolio saved');
+}
+
+function loadFromFile() { document.getElementById('fileInput').click(); }
+
+function handleFileLoad(inp) {
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>parseCsv(e.target.result);
+  r.readAsText(f);
+  inp.value='';
+}
+
+function parseCsv(text) {
+  const lines=text.trim().split('\n');
+  let ok=0; const errs=[];
+
+  for (let i=0;i<lines.length;i++) {
+    const line=lines[i].trim();
+    if (!line || /^(stock\s?ticker|#)/i.test(line)) continue;
+
+    const p=line.split(',').map(s=>s.trim());
+    if (p.length<5) { errs.push(`Line ${i+1}: too few columns`); continue; }
+
+    const [rawT,rawD,rawA,rawP,rawQ]=p;
+    const ticker=rawT.toUpperCase();
+    const date=parseDate(rawD);
+    const action=rawA.toLowerCase();
+    const price=parseFloat(rawP);
+    const qty=parseFloat(rawQ);
+
+    if (!ticker||!date||!['buy','sell'].includes(action)||isNaN(price)||isNaN(qty)) {
+      errs.push(`Line ${i+1}: invalid data`); continue;
+    }
+
+    // Deduplicate
+    const dup=S.portfolio.some(t=>t.ticker===ticker&&t.date===date&&t.action===action&&t.price===price&&t.qty===qty);
+    if (!dup) { S.portfolio.push({id:uid(),ticker,date,action,price,qty}); ok++; }
+  }
+
+  saveStorage();
+  setStatus(`Imported ${ok} trade${ok!==1?'s':''}${errs.length?' ('+errs.length+' errors)':''}`);
+  refreshData();
+}
+
+function loadSample() {
+  parseCsv(`stock ticker,date,action (buy or sell),price,quantity
+msft,22/4/26,buy,426.25,1
+nvda,22/4/26,buy,200.98,3
+ethe,22/4/26,buy,19.5,30`);
+}
+
+// ──────────────────────────────────────────────────────────────
+// STORAGE
+// ──────────────────────────────────────────────────────────────
+function saveStorage() { localStorage.setItem('pf_v2', JSON.stringify(S.portfolio)); }
+function loadStorage() {
+  try { S.portfolio=JSON.parse(localStorage.getItem('pf_v2'))||[]; } catch(e) { S.portfolio=[]; }
+}
+
+// ──────────────────────────────────────────────────────────────
+// TABS
+// ──────────────────────────────────────────────────────────────
+function switchTab(name,el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['portfolio','trades','add','history'].forEach(n=>{
+    document.getElementById('tab-'+n).style.display=n===name?'block':'none';
+  });
+  if (name==='trades')  renderTradesTable();
+  if (name==='history') renderPortfolioChart();
+}
+
+// ──────────────────────────────────────────────────────────────
+// RENDER ALL
+// ──────────────────────────────────────────────────────────────
+function renderAll() {
+  renderSummary();
+  renderPortfolioTable();
+  if (S.scTicker && document.getElementById('stockOverlay').classList.contains('open')) {
+    updateModalSummary();
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────────────────────────
+async function init() {
+  initSlider();
+  document.getElementById('aDate').value = today();
+  loadStorage();
+
+  if (S.portfolio.length === 0) {
+    loadSample();  // parseCsv calls refreshData internally
+  } else {
+    renderAll();
+    await refreshData(false);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
